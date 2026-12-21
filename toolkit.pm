@@ -19,6 +19,32 @@ sub all (&@) { my ($fun, @args) = @_; foreach (@args) { return 0 unless $fun->()
 sub none (&@) { my ($fun, @args) = @_; foreach (@args) { return 0 if $fun->() } return 1 }
 sub first (&@) { my ($fun, @args) = @_; foreach (@args) { return $_ if $fun->() } return undef }
 sub shuffle { map $_->[1], sort { $a->[0] <=> $b->[0] } map [rand, $_], @_ }
+sub union { my %h; @h{map @$_, @_} = (); keys %h }
+sub intersection { my ($a, $b) = @_; my %h; @h{@$a} = (); grep exists $h{$_}, @$b }
+sub maskout { my ($a, $b) = @_; my %h; @h{@$a} = (); grep { not exists $h{$_} } @$b }
+sub uniq_f (&@) { my ($fun, @args) = @_; my %h; @h{map $fun->($_), @args} = @args; values %h }
+sub linear_pairs { map [ $_[$_], $_[$_+1] ], 0 .. $#_-1 }
+sub any (&@) { my ($fun, @args) = @_; foreach (@args) { return 1 if $fun->() } return 0 }
+sub contains { my ($l, $v) = @_; return any sub { $_ eq $v }, @$l }
+
+sub subp { my ($a, $b) = @_; return [ map { $a->[$_] - $b->[$_] } 0 .. $#$a ]; }
+sub addp { my ($a, $b) = @_; return [ map { $a->[$_] + $b->[$_] } 0 .. $#$a ]; }
+sub stringp { my ($p) = $_[0] // $_; return join ',', @$p }
+sub uniqp { my %h; @h{map $_->[0].','.$_->[1], @_} = (); map [ split ',' ], keys %h }
+sub in_bounds {
+    my ($p, @shape) = @_;
+    return $p->[0] >= 0 && $p->[1] >= 0 && $p->[0] < $shape[0] && $p->[1] < $shape[1];
+}
+sub adjacent_points {
+    my ($p, @shape) = @_;
+    return grep in_bounds($_, @shape), map addp($p, $_), [-1,0],[1,0],[0,-1],[0,1];
+}
+sub adjacentp {
+    my ($p) = @_;
+    return map addp($p, $_), [-1,0],[1,0],[0,-1],[0,1];
+}
+sub rotate90p { my ($p) = $_[0] // $_; return [-$p->[1], $p->[0]] }
+sub rotate270p { my ($p) = $_[0] // $_; return [$p->[1], -$p->[0]] }
 
 sub round { sprintf "%.0f", $_[0] }
 
